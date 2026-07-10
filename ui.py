@@ -1,5 +1,6 @@
 import sys
 
+from PyQt5.QtCore import QThread, pyqtSignal
 from PyQt5.QtWidgets import (
     QApplication,
     QFileDialog,
@@ -18,10 +19,33 @@ from converter.errors import ConversionError
 FILE_FILTER = "Obsługiwane pliki (*.json *.xml *.yml *.yaml);;Wszystkie pliki (*)"
 
 
+class ConversionWorker(QThread):
+    """Wykonuje konwersję w osobnym wątku, aby nie blokować interfejsu."""
+
+    succeeded = pyqtSignal(str, str)
+    failed = pyqtSignal(str)
+
+    def __init__(self, source, destination):
+        super().__init__()
+        self.source = source
+        self.destination = destination
+
+    def run(self):
+        try:
+            convert(self.source, self.destination)
+        except ConversionError as e:
+            self.failed.emit(str(e))
+        except Exception as e:  # zabezpieczenie przed nieprzewidzianymi błędami
+            self.failed.emit(f"Nieoczekiwany błąd: {e}")
+        else:
+            self.succeeded.emit(self.source, self.destination)
+
+
 class ConverterWindow(QWidget):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("Konwerter JSON / XML / YAML")
+        self.worker = None
         self._build_ui()
 
     def _build_ui(self):
@@ -75,17 +99,26 @@ class ConverterWindow(QWidget):
         try:
             get_format(source)
             get_format(destination)
-            convert(source, destination)
         except ConversionError as e:
-            QMessageBox.critical(self, "Błąd konwersji", str(e))
-            self.status_label.setText("Błąd konwersji")
-            return
-        except Exception as e:  # zabezpieczenie przed nieprzewidzianymi błędami
-            QMessageBox.critical(self, "Błąd konwersji", f"Nieoczekiwany błąd: {e}")
-            self.status_label.setText("Błąd konwersji")
+            QMessageBox.warning(self, "Błąd", str(e))
             return
 
+        self.convert_btn.setEnabled(False)
+        self.status_label.setText("Konwertowanie...")
+
+        self.worker = ConversionWorker(source, destination)
+        self.worker.succeeded.connect(self._on_success)
+        self.worker.failed.connect(self._on_error)
+        self.worker.start()
+
+    def _on_success(self, source, destination):
+        self.convert_btn.setEnabled(True)
         self.status_label.setText(f"Gotowe: {destination}")
+
+    def _on_error(self, message):
+        self.convert_btn.setEnabled(True)
+        self.status_label.setText("Błąd konwersji")
+        QMessageBox.critical(self, "Błąd konwersji", message)
 
 
 def main():
