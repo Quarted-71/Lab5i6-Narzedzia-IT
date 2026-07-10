@@ -26,11 +26,11 @@ jobs:
 
       - name: Budowanie pliku convert.exe
         shell: pwsh
-        run: pyinstaller --onefile --name convert convert.py
+        run: py -m PyInstaller --onefile --name convert convert.py
 
       - name: Budowanie pliku ui.exe
         shell: pwsh
-        run: pyinstaller --onefile --noconsole --name convert-ui ui.py
+        run: py -m PyInstaller --onefile --noconsole --name convert-ui ui.py
 
       - name: Przesłanie artefaktów
         uses: actions/upload-artifact@v4
