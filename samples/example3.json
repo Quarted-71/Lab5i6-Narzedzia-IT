@@ -1,0 +1,14 @@
+{
+  "root": {
+    "name": "Irwin",
+    "course": "Narzedzia w branzy IT",
+    "grade": "5",
+    "passed": "true",
+    "topics": [
+      "git",
+      "json",
+      "yaml",
+      "xml"
+    ]
+  }
+}

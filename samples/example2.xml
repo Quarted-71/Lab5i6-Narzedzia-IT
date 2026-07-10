@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <name>Irwin</name>
+  <course>Narzedzia w branzy IT</course>
+  <grade>5</grade>
+  <passed>true</passed>
+  <topics>git</topics>
+  <topics>json</topics>
+  <topics>yaml</topics>
+  <topics>xml</topics>
+</root>

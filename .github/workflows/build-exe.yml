@@ -1,0 +1,41 @@
+name: Build EXE
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: "0 3 * * 1" # co poniedziałek o 03:00 UTC
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repozytorium
+        uses: actions/checkout@v4
+
+      - name: Ustawienie Pythona
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalacja zależności (installResources.ps1)
+        shell: pwsh
+        run: ./installResources.ps1
+
+      - name: Budowanie pliku convert.exe
+        shell: pwsh
+        run: pyinstaller --onefile --name convert convert.py
+
+      - name: Budowanie pliku ui.exe
+        shell: pwsh
+        run: pyinstaller --onefile --noconsole --name convert-ui ui.py
+
+      - name: Przesłanie artefaktów
+        uses: actions/upload-artifact@v4
+        with:
+          name: konwerter-exe
+          path: |
+            dist/convert.exe
+            dist/convert-ui.exe

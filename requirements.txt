@@ -1,0 +1,4 @@
+PyYAML
+xmltodict
+PyQt5
+pyinstaller
