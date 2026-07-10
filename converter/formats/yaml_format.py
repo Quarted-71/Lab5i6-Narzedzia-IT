@@ -1,0 +1,16 @@
+import yaml
+
+from ..errors import ConversionError
+
+
+def load(path):
+    """Wczytuje plik .yml/.yaml do obiektu Pythona (dict/list) i weryfikuje jego składnię."""
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            return yaml.safe_load(f)
+    except FileNotFoundError:
+        raise ConversionError(f"Plik nie istnieje: {path}")
+    except yaml.YAMLError as e:
+        raise ConversionError(f"Błędna składnia YAML w pliku '{path}': {e}")
+    except OSError as e:
+        raise ConversionError(f"Nie można odczytać pliku '{path}': {e}")
