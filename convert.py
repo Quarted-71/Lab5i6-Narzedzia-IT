@@ -3,8 +3,14 @@ import sys
 from pathlib import Path
 
 from converter.errors import ConversionError
+from converter.formats import json_format, xml_format, yaml_format
 
-SUPPORTED_EXTENSIONS = {".json", ".yml", ".yaml", ".xml"}
+SUPPORTED = {
+    ".json": (json_format.load, json_format.save),
+    ".yml": (yaml_format.load, yaml_format.save),
+    ".yaml": (yaml_format.load, yaml_format.save),
+    ".xml": (xml_format.load, xml_format.save),
+}
 
 
 def parse_args(argv=None):
@@ -19,20 +25,47 @@ def parse_args(argv=None):
 
 def get_format(path):
     ext = Path(path).suffix.lower()
-    if ext not in SUPPORTED_EXTENSIONS:
+    if ext not in SUPPORTED:
         raise ConversionError(
             f"Nieobsługiwany format pliku '{path}' ({ext or 'brak rozszerzenia'}). "
-            f"Obsługiwane formaty: {', '.join(sorted(SUPPORTED_EXTENSIONS))}"
+            f"Obsługiwane formaty: {', '.join(sorted(SUPPORTED))}"
         )
     return ext
 
 
+def convert(source, destination):
+    src_ext = get_format(source)
+    dst_ext = get_format(destination)
+
+    source_path = Path(source)
+    if not source_path.exists():
+        raise ConversionError(f"Plik źródłowy nie istnieje: {source}")
+    if not source_path.is_file():
+        raise ConversionError(f"Ścieżka źródłowa nie jest plikiem: {source}")
+
+    load_fn, _ = SUPPORTED[src_ext]
+    _, save_fn = SUPPORTED[dst_ext]
+
+    data = load_fn(source)
+    save_fn(data, destination)
+    return data
+
+
 def main(argv=None):
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+        sys.stderr.reconfigure(encoding="utf-8")
+
     args = parse_args(argv)
-    src_ext = get_format(args.source)
-    dst_ext = get_format(args.destination)
-    print(f"Źródło: {args.source} ({src_ext}), cel: {args.destination} ({dst_ext})")
-    print("Właściwa konwersja danych zostanie dodana w kolejnych taskach (Task2-Task7).")
+    try:
+        convert(args.source, args.destination)
+    except ConversionError as e:
+        print(f"Błąd: {e}", file=sys.stderr)
+        return 1
+    except Exception as e:  # zabezpieczenie przed nieprzewidzianymi błędami
+        print(f"Nieoczekiwany błąd: {e}", file=sys.stderr)
+        return 1
+    print(f"Przekonwertowano '{args.source}' -> '{args.destination}'")
     return 0
 
 
